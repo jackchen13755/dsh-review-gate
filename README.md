@@ -248,7 +248,7 @@ turn-stopping，或下一步的 pre-step 会采到 diff），再重新投票即�
 
 独立于评审门禁（`gate` 开关不影响它），把 `AGENTS.md` §0「防打转」落到宿主侧：
 
-- `tools/post-execute` 观察每次工具调用：失败（`isError` / `decision.kind` block·deny·error / 结果 `[exit code: N]` 非 0）或重复调用（同一工具 + 规范化参数；`bash` 只看 `command + workdir`）。
+- `tools/post-execute` 观察每次工具调用：失败（`isError` / `decision.kind` block·deny·error / 结果 `[exit code: N]` 非 0 / 非 bash 工具结果开头出现 `HTTP 4xx·5xx`）或重复调用（同一工具 + 规范化参数；`bash` 只看 `command + workdir`）。
 - **同一调用失败 2 次**，或**连续 5 次工具调用没有进展**（失败或重复调用）→ 在下一步 `agent/pre-step` 通过 `agent.steer()` 注入提醒：立刻停下汇报「已知 / 卡点 / 可选方案」，并用 `ask_user_question` 问 1–2 个关键问题。
 - `ask_user_question` 清空计数；`skill` / `mem_*` / `ledger_*` / `timeline_*` / `expert_brief` 免计数；子会话旁路；只提醒不拦截。
 - 触发后计数清零（给模型一次调整机会），每回合最多 `maxSteersPerTurn` 次（默认 2）。

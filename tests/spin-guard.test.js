@@ -5,6 +5,7 @@ import { apply } from '../lib/index.js';
 import {
   buildSpinSteerText,
   createSpinGuard,
+  httpErrorStatus,
   isToolFailure,
   lastExitCode,
   normalizeConfig,
@@ -125,6 +126,28 @@ test('失败判定：isError / block / 非零退出码 / 零退出码', () => {
   assert.equal(isToolFailure(okDecision(), okResult, 'x\n[exit code: 0]'), false);
   assert.equal(lastExitCode('no code here'), undefined);
   assert.equal(lastExitCode('[exit code: 0]\n[exit code: 7]\n[exit code: 0]'), 0, '取最后一个');
+});
+
+test('HTTP 4xx/5xx 结果即使 isError=false 也算失败（fetch_page 422 场景）', () => {
+  const body422 = 'HTTP 422\n\n{"errors":[{"message":"Can\'t verify CSRF token authenticity."}]}';
+  assert.equal(httpErrorStatus(body422), 422);
+  assert.equal(httpErrorStatus('HTTP 200\n\nOK'), undefined);
+  assert.equal(httpErrorStatus('错误里提到 HTTP 500 但不在开头'), undefined);
+  assert.equal(isToolFailure(okDecision(body422), okResult, body422, 'fetch_page'), true);
+  assert.equal(isToolFailure(okDecision('HTTP 200 ok'), okResult, 'HTTP 200 ok', 'fetch_page'), false);
+  assert.equal(isToolFailure(okDecision(body422), okResult, body422, 'bash'), false, 'bash 文本里的 HTTP 字样不参与（退出码另有判据）');
+});
+
+test('fetch_page 连续两次 HTTP 422 → 排入防打转提醒', () => {
+  const guard = createSpinGuard({});
+  const agent = mainAgent();
+  const body422 = 'HTTP 422\n\n{"errors":[{"message":"Can\'t verify CSRF token authenticity."}]}';
+  const exec = { name: 'fetch_page', arguments: { url: 'https://gitlab.sgrl.io/api/graphql' }, agent };
+  const first = guard.onPostToolUse(exec, okResult, okDecision(body422));
+  assert.equal(first, undefined);
+  const second = guard.onPostToolUse(exec, okResult, okDecision(body422));
+  assert.equal(second?.steerQueued, true);
+  assert.match(second.reason, /同一调用（fetch_page）已失败 2 次/);
 });
 
 test('签名：工具名 + 规范化参数（key 顺序无关）', () => {
