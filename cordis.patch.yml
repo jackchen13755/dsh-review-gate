@@ -53,3 +53,12 @@
         # 子 agent 不参与门禁（契约，非开关）：评审工具 dsh_code_review 在子 Agent 里
         # 被硬拦（lib/review-tool-policy.js），它没有可用的评审载体。子 agent 的改动由
         # 主会话收口时统一评审。旧配置项 gateSubagents 已删除，避免「配置说开、实际不开」。
+        # 防打转提醒（spin guard，独立于 gate 总开关，默认开启）：
+        # 同一调用失败 2 次，或连续 5 次工具调用无进展（失败/重复调用）→ 下一步 steer
+        # 要求模型停下汇报「已知 / 卡点 / 可选方案」并用 ask_user_question 问用户。
+        # 只提醒不拦截；子会话旁路；每回合最多提醒 maxSteersPerTurn 次。
+        spinGuard:
+          enabled: true
+          duplicateFailThreshold: 2
+          nonProgressThreshold: 5
+          maxSteersPerTurn: 2

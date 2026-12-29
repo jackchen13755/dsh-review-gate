@@ -244,6 +244,16 @@ turn-stopping，或下一步的 pre-step 会采到 diff），再重新投票即�
 **另加一条边界（2026-11-11）：「评审归主会话」不等于「干活也只能主会话做」。** 用户说「不用评审」「只用主 agent review 一下」「你 review 下就行」时，它只限制**评审由谁发起**（评审仍留在主会话），**不限制干活**：该拆的实现照拆、该并行照并行。只有用户**明确**说「整件事都在主会话里做」「不要开子 Agent」时才全部自己干——用户明确要求优先（以用户为准）。判据一句话：看用户限的是「评审」还是「干活」，限评审不影响拆分，限干活才不派单。
 （起因：真实事故里主 agent 把「这个不用评审，只用主 agent review 下」读成了「连实现也归主会话」，3 个文件 8 次编辑全自己做完，一个子 agent 都没开。）
 
+## 防打转提醒（spin guard，默认开启）
+
+独立于评审门禁（`gate` 开关不影响它），把 `AGENTS.md` §0「防打转」落到宿主侧：
+
+- `tools/post-execute` 观察每次工具调用：失败（`isError` / `decision.kind` block·deny·error / 结果 `[exit code: N]` 非 0）或重复调用（同一工具 + 规范化参数；`bash` 只看 `command + workdir`）。
+- **同一调用失败 2 次**，或**连续 5 次工具调用没有进展**（失败或重复调用）→ 在下一步 `agent/pre-step` 通过 `agent.steer()` 注入提醒：立刻停下汇报「已知 / 卡点 / 可选方案」，并用 `ask_user_question` 问 1–2 个关键问题。
+- `ask_user_question` 清空计数；`skill` / `mem_*` / `ledger_*` / `timeline_*` / `expert_brief` 免计数；子会话旁路；只提醒不拦截。
+- 触发后计数清零（给模型一次调整机会），每回合最多 `maxSteersPerTurn` 次（默认 2）。
+- 配置在 `cordis.patch.yml` 的 `spinGuard:`（`enabled` / `duplicateFailThreshold` / `nonProgressThreshold` / `maxSteersPerTurn`）。
+
 ## 安装
 
 ```bash

@@ -1,7 +1,7 @@
 {
   "name": "dsh-review-gate",
-  "version": "0.17.0",
-  "description": "回合结束强制评审门禁：只读第三方 code-review 插件的 journal 并重放会话日志，判定本轮是否已评审，未评审则用 agent.steer 把回合拉回一步。不修改任何第三方插件。",
+  "version": "0.18.0",
+  "description": "回合结束强制评审门禁 + 防打转提醒（spin guard）：重放会话日志判定本轮是否已评审，未评审则按配置用 agent.steer 提示；同一调用失败 2 次或连续 5 次工具调用无进展时 steer 提醒模型停下用 ask_user_question 问用户。不修改任何第三方插件。",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
