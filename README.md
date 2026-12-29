@@ -66,9 +66,10 @@ lens 调用**失败不算数**（与评审同样要求成功）；非结构性�
 
 ### 评审载体：主会话召唤「代码审查工程师」专家
 
-2026-11-16 起评审入口只剩一条：**主会话**调用 `summon_expert("代码审查工程师", 任务书)`
+2026-11-16 起**计入本门禁的**评审入口只剩一条：**主会话**调用 `summon_expert("代码审查工程师", 任务书)`
 （或 `summon_experts` 批量里含该专家）。第三方 `@michengai/dsh-code-review` 已从 desktop profile
-卸载，`dsh_code_review` 工具与 `/review` 命令**都不存在了**——旧 README 教的那两条路已经走不通。
+卸载；但自研 fork `@jackchen13755/dsh-code-review` 重新注册了 `dsh_code_review` 工具与 `/review` 命令
+（工具面仍可见，可用于临时审查），它们**不计入**本门禁的评审证据，收尾取证仍必须走专家召唤。
 
 证据形态（`lib/review-expert.js`，纯函数、有边界输入单测）：
 
@@ -107,8 +108,9 @@ lens 调用**失败不算数**（与评审同样要求成功）；非结构性�
 
 ### 子 Agent 守卫：只拦「指向审查工程师」的那一种召唤
 
-`lib/review-tool-policy.js` 的守卫对象变了：旧版拦 `dsh_code_review` 工具名（该工具已不存在，继续拦就是死逻辑），
+`lib/review-tool-policy.js` 的守卫对象变了：旧版拦 `dsh_code_review` 工具名（该工具已不是门禁证据，继续拦它没有意义），
 现在拦 **`summon_expert` / `summon_experts` 且 `expert` 指向代码审查工程师** 的调用。
+（`dsh_code_review` 仍在子 Agent 的 delegatedTools deny 名单里，子 Agent 调不了。）
 
 - 子 Agent 里这种调用会被 `ctx.tools.guard()`（或 `tools/pre-execute` 兜底）直接拒绝，
   理由串以 `recursion-cut: ` 开头、并给出下一步（「交回主会话评审」）——可 grep 取证。
