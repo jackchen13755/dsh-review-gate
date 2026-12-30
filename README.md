@@ -229,6 +229,13 @@ jury:
 turn-stopping，或下一步的 pre-step 会采到 diff），再重新投票即可；**不要**自己伪造摘要，
 工具不接受调用方自报的 digest。
 
+## 通用行为准则系统段（`review-gate:behavior-rules`）
+
+插件的第二个系统提示词分节（`order: 40`，紧跟 persona / lens 之后、`review-first` 与工具指引之前），内容在 `lib/behavior-rules.md`：Claude Code 风格的通用行为准则（原全局 `AGENTS.md` §0/§1 —— 对齐目标、该问就问、防打转、动手方式、谨慎执行、语气、命令效率）。
+
+- 为什么进系统提示词：`AGENTS.md` 由 `dsh-agent-instructions` 以 **user 消息里的 `<system-reminder>`** 注入，措辞是「may be relevant… do not override system instructions」，权威层级最低且位置在用户消息之后；插件 `ctx.systemPrompt.section()` 写入的是真正的 `role=system` 提示词，并随静态前缀缓存。两者同时保留会重复且漂移，所以全局 `AGENTS.md` 只留 dsh 工具约束与项目约定（§2–§5）。
+- 开关：`behaviorRules: true`（默认开；`behaviorRules: false` / 环境变量 `DSH_REVIEW_GATE_BEHAVIOR_RULES=0` 关闭，分节文本为空）。
+
 ## 提示词里的工作流约定（R16–R18）
 
 插件往**每个会话**的系统提示注入一段约定（`lib/index.js` 的 `REVIEW_FIRST_PROMPT`）。除「什么改动要评审」「谁去发起评审」，还钉了三条工作流：
@@ -248,11 +255,12 @@ turn-stopping，或下一步的 pre-step 会采到 diff），再重新投票即�
 
 独立于评审门禁（`gate` 开关不影响它），把 `AGENTS.md` §0「防打转」落到宿主侧：
 
-- `tools/post-execute` 观察每次工具调用：失败（`isError` / `decision.kind` block·deny·error / 结果 `[exit code: N]` 非 0 / 非 bash 工具结果开头出现 `HTTP 4xx·5xx`）或重复调用（同一工具 + 规范化参数；`bash` 只看 `command + workdir`）。
-- **同一调用失败 2 次**，或**连续 5 次工具调用没有进展**（失败或重复调用）→ 在下一步 `agent/pre-step` 通过 `agent.steer()` 注入提醒：立刻停下汇报「已知 / 卡点 / 可选方案」，并用 `ask_user_question` 问 1–2 个关键问题。
+- `tools/post-execute` 观察每次工具调用：失败（`isError` / `decision.kind` block·deny·error / 结果 `[exit code: N]` 非 0 / 非 bash 工具结果开头出现 `HTTP 4xx·5xx`）、重复调用（同一工具 + 规范化参数；`bash` 只看 `command + workdir`；`wait_agent` 忽略 `timeout_ms`），或**空等**（`wait_agent` 返回 `{"timedOut":true}`：isError=false 但没有新输入）。
+- **同一调用失败 2 次**，或 **`wait_agent` 连续 2 次 `timedOut:true`**（换超时反复空等，中间夹着别的成功调用也不清零，拿到 `timedOut:false` 新输入或 `ask_user_question` 才清零；基线 `stalledPollThreshold: 2`），或**连续 5 次工具调用没有进展**（失败、重复调用或空等）→ 在下一步 `agent/pre-step` 通过 `agent.steer()` 注入提醒：立刻停下汇报「已知 / 卡点 / 可选方案」，并用 `ask_user_question` 问 1–2 个关键问题。
+- 提醒文案同时写明：等待子代理/后台结果不要换 timeout 反复 `wait_agent` 或全工作区 `glob`，最多一次有界等待。
 - `ask_user_question` 清空计数；`skill` / `mem_*` / `ledger_*` / `timeline_*` / `expert_brief` 免计数；子会话旁路；只提醒不拦截。
 - 触发后计数清零（给模型一次调整机会），每回合最多 `maxSteersPerTurn` 次（默认 2）。
-- 配置在 `cordis.patch.yml` 的 `spinGuard:`（`enabled` / `duplicateFailThreshold` / `nonProgressThreshold` / `maxSteersPerTurn`）。
+- 配置在 `cordis.patch.yml` 的 `spinGuard:`（`enabled` / `duplicateFailThreshold` / `nonProgressThreshold` / `stalledPollThreshold` / `maxSteersPerTurn`）。
 
 ## 安装
 
@@ -266,7 +274,7 @@ dsh plugin add github:jackchen13755/dsh-review-gate
 dsh plugin add link:/path/to/dsh-review-gate
 ```
 
-配置写在 `cordis.patch.yml` 的 `config` 段，可调项：`gate`、`gateMaxSteersPerTurn`、`gateMaxSteersPerSession`、`removalThreshold`、`volumeThreshold`、`reviewAnyCodeChange`、`canaryShadow`、`jury`、`ignoreGlobs`、`extraTriggerGlobs`、`timeoutMs`。
+配置写在 `cordis.patch.yml` 的 `config` 段，可调项：`gate`、`gateMaxSteersPerTurn`、`gateMaxSteersPerSession`、`removalThreshold`、`volumeThreshold`、`reviewAnyCodeChange`、`canaryShadow`、`behaviorRules`、`jury`、`spinGuard`、`ignoreGlobs`、`extraTriggerGlobs`、`timeoutMs`。
 
 两个容易误读的点：
 

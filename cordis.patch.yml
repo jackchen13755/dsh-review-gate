@@ -47,6 +47,9 @@
         # canary（变异检定）shadow：只在状态里记录有没有拿到「能红一次」的回执，
         # 不参与放行。先观察误伤与伪造情况，再谈武器化。
         canaryShadow: true
+        # 通用行为准则（Claude Code 风格，原全局 AGENTS.md §0/§1）作为系统提示词段
+        # review-gate:behavior-rules（order 40）注入；false 关闭该段。
+        behaviorRules: true
         # 低于这些阈值的改动不触发，避免把纯排版改动也拦下来。
         removalThreshold: 20
         volumeThreshold: 120
@@ -61,4 +64,6 @@
           enabled: true
           duplicateFailThreshold: 2
           nonProgressThreshold: 5
+          # wait_agent 返回 timedOut:true（无新输入）连续达到此次数即提醒停手。
+          stalledPollThreshold: 2
           maxSteersPerTurn: 2
