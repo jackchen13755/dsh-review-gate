@@ -50,6 +50,9 @@
         # 通用行为准则（Claude Code 风格，原全局 AGENTS.md §0/§1）作为系统提示词段
         # review-gate:behavior-rules（order 40）注入；false 关闭该段。
         behaviorRules: true
+        # 跨项目稳定的 dsh 工具与验收约定（子代理/专家/ledger/验收）作为系统提示词段
+        # review-gate:dsh-conventions（order 50）注入；false 关闭该段。
+        dshConventions: true
         # 低于这些阈值的改动不触发，避免把纯排版改动也拦下来。
         removalThreshold: 20
         volumeThreshold: 120

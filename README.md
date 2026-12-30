@@ -236,6 +236,8 @@ turn-stopping，或下一步的 pre-step 会采到 diff），再重新投票即�
 - 为什么进系统提示词：`AGENTS.md` 由 `dsh-agent-instructions` 以 **user 消息里的 `<system-reminder>`** 注入，措辞是「may be relevant… do not override system instructions」，权威层级最低且位置在用户消息之后；插件 `ctx.systemPrompt.section()` 写入的是真正的 `role=system` 提示词，并随静态前缀缓存。两者同时保留会重复且漂移，所以全局 `AGENTS.md` 只留 dsh 工具约束与项目约定（§2–§5）。
 - 开关：`behaviorRules: true`（默认开；`behaviorRules: false` / 环境变量 `DSH_REVIEW_GATE_BEHAVIOR_RULES=0` 关闭，分节文本为空）。
 
+第二个系统段 `review-gate:dsh-conventions`（`order: 50`，文本 `lib/dsh-conventions.md`）承载原全局 `AGENTS.md` §2/§3 的**跨项目稳定部分**：子代理/专家约定（`summon_expert*` 短 brief ≤2000 字的硬限制、`expert_brief`、任务书要点、收结果、模型档位）与验收交付（真实验证、completion ledger / PHASE2、闸门能红一次、handoff）。评审门禁细则去重指向 `review-gate:review-first`，只补充同一交付物 review ≤2 轮与 worktree 任务书。项目/环境相关约定（专家对号入座映射、项目验收命令 id、UI/Figma 工具链与触发词、仓库检索与需求契约）留在 `AGENTS.md`。开关：`dshConventions: true`（环境变量 `DSH_REVIEW_GATE_DSH_CONVENTIONS=0` 关闭）。
+
 ## 提示词里的工作流约定（R16–R18）
 
 插件往**每个会话**的系统提示注入一段约定（`lib/index.js` 的 `REVIEW_FIRST_PROMPT`）。除「什么改动要评审」「谁去发起评审」，还钉了三条工作流：
@@ -274,7 +276,7 @@ dsh plugin add github:jackchen13755/dsh-review-gate
 dsh plugin add link:/path/to/dsh-review-gate
 ```
 
-配置写在 `cordis.patch.yml` 的 `config` 段，可调项：`gate`、`gateMaxSteersPerTurn`、`gateMaxSteersPerSession`、`removalThreshold`、`volumeThreshold`、`reviewAnyCodeChange`、`canaryShadow`、`behaviorRules`、`jury`、`spinGuard`、`ignoreGlobs`、`extraTriggerGlobs`、`timeoutMs`。
+配置写在 `cordis.patch.yml` 的 `config` 段，可调项：`gate`、`gateMaxSteersPerTurn`、`gateMaxSteersPerSession`、`removalThreshold`、`volumeThreshold`、`reviewAnyCodeChange`、`canaryShadow`、`behaviorRules`、`dshConventions`、`jury`、`spinGuard`、`ignoreGlobs`、`extraTriggerGlobs`、`timeoutMs`。
 
 两个容易误读的点：
 

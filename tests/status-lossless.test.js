@@ -69,6 +69,7 @@ test('session-dee462f0 回归：statusOf(sid) 带 undefined 字段时，review_g
   const output = await statusTool.execute({ agentId: 'lossless-session' });
   assert.deepEqual(losslessViolations(output), [], '工具输出必须是 PTC 可接受的无损 JSON');
   assert.equal(output.policies.behaviorRules, true, 'behaviorRules 开关必须可观测');
+  assert.equal(output.policies.dshConventions, true, 'dshConventions 开关必须可观测');
   assert.equal(output.tree.root, undefined, 'undefined 属性应被清洗掉');
   assert.equal('root' in output.tree, false);
 });
